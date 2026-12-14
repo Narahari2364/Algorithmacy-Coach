@@ -28,7 +28,7 @@ const steps = [
 ];
 
 const builtWith = [
-  ["Grok", "xAI writes the coaching when a key is set"],
+  ["Grok", "Pre-written coaching tips in the public demo"],
   ["Grok Bot in Cursor", "Built the app from the plan"],
   ["PyPhi", "Exact Φ, IIT 4.0, run once"],
   ["algorithmacy-lab", "The open classifier and the verdict rule"],
@@ -45,7 +45,7 @@ export default function Home() {
           Is the algorithm steering you, or are you steering it?
         </h1>
         <p className="max-w-2xl text-xl leading-8 text-muted">
-          A 60-second check, built with Grok, grounded in open research on algorithmacy.
+          A 60-second check grounded in open research on algorithmacy.
         </p>
         <div>
           <Button asChild size="lg">

@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeft, Check, Share2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Share2, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
 
 import { TriadCard } from "@/components/triad-card";
 import { WhatIf } from "@/components/what-if";
@@ -17,6 +18,7 @@ import { formatPhi } from "@/lib/utils";
 type Phase = "pick" | "ask" | "results";
 
 export function CoachFlow({ initialPersona }: { initialPersona: PersonaId | null }) {
+  const reduceMotion = useReducedMotion();
   const seeded = initialPersona ? personas[initialPersona] : null;
   const [phase, setPhase] = useState<Phase>(seeded ? "results" : "pick");
   const [platformId, setPlatformId] = useState<PlatformId | null>(seeded?.platform ?? null);
@@ -39,7 +41,7 @@ export function CoachFlow({ initialPersona }: { initialPersona: PersonaId | null
     const scored = scoreAnswers(parsed);
     const context = structureContext(platformId, parsed);
 
-    fetch("/api/coach", {
+    fetch("/algorithmacy-coach/api/coach", {
       method: "POST",
       signal: controller.signal,
       headers: { "Content-Type": "application/json" },
@@ -141,7 +143,7 @@ export function CoachFlow({ initialPersona }: { initialPersona: PersonaId | null
   async function share() {
     if (!platformId || answers.length !== 6) return;
     const scored = scoreAnswers(answers);
-    const text = shareText(scored.level, scored.score, getPlatform(platformId).name, window.location.origin);
+    const text = shareText(scored.level, scored.score, getPlatform(platformId).name, `${window.location.origin}/algorithmacy-coach`);
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -178,38 +180,44 @@ export function CoachFlow({ initialPersona }: { initialPersona: PersonaId | null
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-5 py-8">
-      {phase === "pick" ? personasBar : null}
-
+    <MotionConfig reducedMotion="user" transition={{ type: "spring", stiffness: 320, damping: 32 }}>
+    <div className="coach-shell mx-auto flex w-full max-w-xl flex-col gap-6 px-5 py-8">
+      <AnimatePresence mode="wait" initial={false}>
       {phase === "pick" ? (
-        <section className="flex flex-col gap-4">
-          <div>
-            <p className="text-sm uppercase tracking-[0.16em] text-muted">Step 1</p>
+        <motion.section key="pick" className="coach-pick flex flex-col gap-4" initial={{ opacity: 0, y: reduceMotion ? 0 : 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -10 }}>
+          <div className="coach-intro">
+            <div className="coach-intro-art" aria-hidden="true"><span>YOU</span><i>✳</i><span>THE FEED</span></div>
+            <p className="coach-label">YOUR FIELD GUIDE / STEP 01</p>
             <h1 className="mt-2 font-display text-4xl leading-tight">Which app are you inside?</h1>
             <p className="mt-3 text-lg leading-7 text-muted">
-              Six questions, then two readings: one about the platform, one about you.
+              Choose a platform to explore the relationship between you, the algorithm, and the people on the other side.
             </p>
           </div>
-          <div className="flex flex-col gap-3">
-            {platforms.map((item) => (
+          <div className="coach-section-label"><span>CHOOSE YOUR STARTING POINT</span><span>01 — 03</span></div>
+          <div className="platform-list flex flex-col gap-3">
+            {platforms.map((item, index) => (
+              <motion.div key={item.id} initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.065, duration: 0.35 }} whileHover={reduceMotion ? undefined : { x: 5 }} whileTap={reduceMotion ? undefined : { scale: 0.99 }}>
               <Button
                 key={item.id}
                 type="button"
                 variant="outline"
                 data-testid={`platform-${item.id}`}
                 onClick={() => pick(item.id)}
-                className="h-auto w-full flex-col items-start gap-2 whitespace-normal rounded-3xl px-5 py-5 text-left"
+                className="coach-option h-auto w-full flex-col items-start gap-2 whitespace-normal rounded-3xl px-5 py-5 text-left"
               >
-                <span className="font-display text-2xl font-normal">{item.name}</span>
-                <span className="text-base font-normal leading-6 text-muted">{item.blurb}</span>
+                <span className="platform-number">0{index + 1}</span>
+                <span className="platform-copy"><span className="platform-name">{item.name}</span><span className="platform-description">{item.blurb}</span></span>
+                <span className="platform-arrow" aria-hidden="true"><ArrowRight /></span>
               </Button>
+              </motion.div>
             ))}
           </div>
-        </section>
+          <div className="coach-demo"><div><Sparkles aria-hidden="true" /><span>JUST LOOKING AROUND?<small>Explore a sample result first.</small></span></div>{personasBar}</div>
+        </motion.section>
       ) : null}
 
       {phase === "ask" && question && platform ? (
-        <section className="flex flex-col gap-5">
+        <motion.section key={`question-${qIndex}`} className="coach-question flex flex-col gap-5" initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -8 }} transition={{ duration: 0.22 }}>
           <div className="flex items-center justify-between gap-3 text-sm text-muted">
             <Button type="button" variant="ghost" onClick={back} className="h-10 px-3">
               <ArrowLeft aria-hidden="true" />
@@ -219,11 +227,11 @@ export function CoachFlow({ initialPersona }: { initialPersona: PersonaId | null
               Question {qIndex + 1} of {questions.length}
             </span>
           </div>
-          <div className="h-1 overflow-hidden rounded-full bg-line">
-            <div className="h-full bg-accent" style={{ width: `${((qIndex + 1) / questions.length) * 100}%` }} />
+          <div className="coach-progress h-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Question progress" aria-valuemin={1} aria-valuemax={questions.length} aria-valuenow={qIndex + 1}>
+            <motion.div className="h-full bg-accent" initial={false} animate={{ width: `${((qIndex + 1) / questions.length) * 100}%` }} transition={{ duration: 0.4 }} />
           </div>
-          <div>
-            <p className="text-sm uppercase tracking-[0.16em] text-accent">{question.theme}</p>
+          <div className="question-title">
+            <p className="coach-label">{platform.name} / {question.theme}</p>
             <h1 className="mt-2 font-display text-4xl leading-tight">{fillTemplate(question.prompt, platform)}</h1>
           </div>
           <div className="flex flex-col gap-3">
@@ -240,17 +248,21 @@ export function CoachFlow({ initialPersona }: { initialPersona: PersonaId | null
                     selected ? "border-accent bg-accent-soft" : ""
                   }`}
                 >
-                  {fillTemplate(answer, platform)}
+                  <span className="answer-number">0{score + 1}</span><span>{fillTemplate(answer, platform)}</span><ArrowRight className="answer-arrow" aria-hidden="true" />
                 </Button>
               );
             })}
           </div>
-        </section>
+        </motion.section>
       ) : null}
 
       {phase === "results" && platform && actual && viewed && scored && copy ? (
-        <section
-          className="flex flex-col gap-4"
+        <motion.section
+          key="results"
+          initial={{ opacity: 0, y: reduceMotion ? 0 : 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          className="coach-results flex flex-col gap-4"
           data-testid="results"
           data-source={remote?.source ?? "fallback"}
           data-score={scored.score}
@@ -309,8 +321,10 @@ export function CoachFlow({ initialPersona }: { initialPersona: PersonaId | null
             </p>
           ) : null}
           {personasBar}
-        </section>
+        </motion.section>
       ) : null}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
