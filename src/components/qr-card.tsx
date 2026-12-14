@@ -10,7 +10,7 @@ export function QrCard() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const next = window.location.origin;
+    const next = `${window.location.origin}/algorithmacy-coach`;
     setOrigin(next);
     QRCode.toCanvas(canvas, next, {
       width: 280,
